@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1A2B 猜數字：人機對戰版</title>
+    <script type="text/javascript" nonce="83bf8118a91341239bf725e447f" src="//local.adguard.org?ts=1770863651353&amp;type=content-script&amp;dmn=mail-attachment.googleusercontent.com&amp;url=https%3A%2F%2Fmail-attachment.googleusercontent.com%2Fattachment%2Fu%2F0%2F%3Fui%3D2%26ik%3Dac1e714427%26attid%3D0.1%26permmsgid%3Dmsg-f%3A1856886097103629542%26th%3D19c4fc112e392ce6%26view%3Datt%26disp%3Dsafe%26realattid%3Df_mliuyka70%26zw%26saddbat%3DANGjdJ8lrQGRSUcpOyy0zomNg-4A6ivszGzXm00F9tNctgq22a8m_gQXPSu7FQdaq0cSKqenkLXRZmFdBIvxdyUYQZUGFJINzG3rm8Qp2eBTjd69sv6W55EZ4uqrSVKia9Qs60bGnaCY8BeNiSDqIolMJEHAyUCjPi-kvdDlrQ28rkZqJWZVEzEg2MQyArDD6QBsr7xN4janRgNb89pOygrOsFW6Gf4oZEC9gSFBnJlCpjXaB8H4L06D9Z0T6B4i2v8nrZMlk-m0zIzP9jgacLH_XIvXfwnpDphQzDnxxnaG0McAYP5T04B03O3VR9tEpMuf6Ey4K9XaULTlRhS3xA7U8XvoLFIm5WUhqDjv3NVwUC5Q5EHp1mhO8-Di2UjNj3nuNFeAgMHeS1lCoKpcjxzPw3t-5jTYquFmQr5CGL2hZGYIlGm-iwiB-TOS0PF5dJqWTmzpwFmPMuwUGIKru-JLlq3gCD6Z_AveDCYcK3H7fCXm_YaW-1aLY9R3l_62ZIbH1qMmjuX5wNi0d0XslbTGFqBG_9Q0H98M3DYz3S8zX8ReuGJH2cN1hhPLs2THLvSaH9ezn889MKJnUtFde3pc1CcQAotzErtx1BXrup1Ujhu_I3WPag-_IK9RXVSeb23hIei2dTXxX7vTAYSq7LApy-0f6TtOWg-EJnNwd3agTBfOl1tC2bgE2SofJWfXwBwujn9WWpfcTRfB9kJvSOMpnlCpcCAa8AoAMvv2MVH413dSGgaGwOBS-i6EYjzIP6ksQq4ez4TH3lPFH2tnzWsi5QGK16ni5V_aIOtu0LmvypS8Q64R0cbdxKQuoVNCJ2nyw38dUS07iRIUpxWQxp2c7LYBR2qOdb6sok80VXow0ukZUadGfYgrQfWNDaWdeDNy0aGaFR8D6UDuBsV-3v6iLQvn7hQNMU0jciIXHM8J0-l9PYcNT50ljVF9xd6q3BsXgw-iXQpMBQ1tp71xud3r3cCUiESN_0qbB87KIwCDC1gNVmp9IQinV3jmRjoFXmxJzM_wVVh2PIuv3SaC&amp;app=chrome.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script><script type="text/javascript" nonce="83bf8118a91341239bf725e447f" src="//local.adguard.org?ts=1770863651353&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+        body {
+            font-family: 'Noto+Sans+TC', sans-serif;
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            min-height: 100vh;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .note-btn { position: relative; transition: all 0.2s; }
+        .note-excluded { color: #9ca3af; text-decoration: line-through; opacity: 0.6; }
+        .note-marked { color: #2563eb; font-weight: bold; }
+        .note-marked::after {
+            content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 40px; height: 40px; border: 3px solid #2563eb; border-radius: 50%; pointer-events: none;
+        }
+        .screen { display: none; }
+        .screen.active { display: flex; }
+        
+        .history-item { animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <!-- 0. 遊戲規則畫面 -->
+    <div id="rulesScreen" class="screen active w-full max-w-2xl flex-col items-center glass-card p-10 border-4 border-purple-200" style="background-color: #FDF5E6;">
+        <!-- 新增：單人挑戰標示 -->
+        <div class="mb-4 bg-purple-600 text-white px-4 py-1 rounded-full text-sm font-bold shadow-sm">
+            人機對戰模式 (單人挑戰電腦)
+        </div>
+        
+        <h1 class="text-4xl font-bold text-gray-800 mb-6">1A2B 數字大對決！</h1>
+        
+        <div class="bg-white p-6 rounded-2xl border-2 border-purple-100 mb-8 w-full">
+            <h2 class="text-2xl font-bold text-purple-600 mb-4">📜 遊戲規則說明</h2>
+            <ul class="space-y-4 text-gray-700 text-lg">
+                <li class="flex items-start gap-2">
+                    <span class="bg-purple-100 text-purple-600 rounded-full w-7 h-7 flex items-center justify-center flex-shrink-0 mt-1 font-bold">1</span>
+                    <span><b>你與電腦</b> 各自設定一個 <b>4 位不重複</b> 的數字。</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span class="bg-purple-100 text-purple-600 rounded-full w-7 h-7 flex items-center justify-center flex-shrink-0 mt-1 font-bold">2</span>
+                    <span>當你猜一次，電腦也會猜一次，互相交換提示：</span>
+                </li>
+                <li class="pl-9 text-base">
+                    <p>• <b class="text-green-600 font-bold">A</b> 代表「數字對、位置也對」</p>
+                    <p>• <b class="text-blue-600 font-bold">B</b> 代表「數字對、但位置不對」</p>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span class="bg-purple-100 text-purple-600 rounded-full w-7 h-7 flex items-center justify-center flex-shrink-0 mt-1 font-bold">3</span>
+                    <span>目標是在 10 次內，比電腦更快猜到 <b>4A0B</b>！</span>
+                </li>
+            </ul>
+        </div>
+        <button onclick="showDifficultyScreen()" class="w-full md:w-64 bg-purple-500 hover:bg-purple-600 text-white font-bold py-4 rounded-xl text-xl transition-all shadow-lg hover:scale-105 active:scale-95">
+            OK，我懂了！
+        </button>
+    </div>
+
+    <!-- 1. 難度選擇畫面 -->
+    <div id="startScreen" class="screen w-full max-w-2xl flex-col items-center glass-card p-10 border-4 border-purple-200" style="background-color: #E3F2FD;">
+        <h1 class="text-4xl font-bold text-gray-800 mb-8">選擇挑戰難度</h1>
+        <p class="text-xl text-gray-600 mb-10">請選擇電腦的推理等級：</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 w-full">
+            <button onclick="selectDifficulty('easy')" class="p-6 bg-green-100 hover:bg-green-200 border-4 border-green-300 rounded-2xl transition-all group">
+                <span class="text-2xl font-bold text-green-700 block mb-2">簡單</span>
+                <span class="text-sm text-green-600">電腦會隨機亂猜，適合新手</span>
+            </button>
+            <button onclick="selectDifficulty('normal')" class="p-6 bg-yellow-100 hover:bg-yellow-200 border-4 border-yellow-300 rounded-2xl transition-all group">
+                <span class="text-2xl font-bold text-yellow-700 block mb-2">普通</span>
+                <span class="text-sm text-yellow-600">電腦會進行初步推理</span>
+            </button>
+            <button onclick="selectDifficulty('hard')" class="p-6 bg-red-100 hover:bg-red-200 border-4 border-red-300 rounded-2xl transition-all group">
+                <span class="text-2xl font-bold text-red-700 block mb-2">困難</span>
+                <span class="text-sm text-red-600">電腦是推理專家，非常強大</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. 設定玩家數字畫面 -->
+    <div id="setAnswerScreen" class="screen w-full max-w-md flex-col items-center glass-card p-10 border-4 border-purple-200" style="background-color: #FDF5E6;">
+        <h2 class="text-3xl font-bold text-gray-800 mb-4">設定你的祕密數字</h2>
+        <p class="text-gray-600 mb-8 text-center">請設定 4 個不重複數字，<br>讓電腦來挑戰你！</p>
+        <input type="text" id="playerAnswerInput" maxlength="4" placeholder="例如：1234" 
+            class="w-full px-4 py-4 border-4 border-purple-100 rounded-xl text-3xl tracking-[1rem] text-center mb-8 focus:border-purple-300 outline-none">
+        <button onclick="confirmPlayerAnswer()" class="w-full bg-purple-500 hover:bg-purple-600 text-white font-bold py-4 rounded-xl text-xl transition-colors">
+            設定完成，開始比賽！
+        </button>
+    </div>
+
+    <!-- 3. 遊戲對戰主畫面 -->
+    <div id="gameScreen" class="screen w-full max-w-6xl flex-col md:flex-row gap-6">
+        
+        <!-- 左：玩家猜測區 -->
+        <div class="flex-1 glass-card p-6 md:p-8 flex flex-col border-4 border-purple-200" style="background-color: #E3F2FD;">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800">你的回合</h1>
+                    <p class="text-sm text-gray-500">目標：猜出電腦的數字</p>
+                </div>
+                <div id="remainingBadge" class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-bold">
+                    剩餘次數：10
+                </div>
+            </div>
+
+            <div class="flex gap-2 mb-6">
+                <input type="text" id="guessInput" maxlength="4" placeholder="輸入 4 位數" 
+                    class="flex-1 px-4 py-3 border-2 border-gray-200 rounded-lg text-xl tracking-widest text-center outline-none focus:border-blue-500"
+                    onkeypress="if(event.key === 'Enter') checkGuess()">
+                <button id="guessBtn" onclick="checkGuess()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3 rounded-lg transition-all">猜測</button>
+            </div>
+
+            <div id="messageBox" class="hidden p-4 rounded-lg text-sm text-center font-medium mb-4"></div>
+
+            <div class="flex-1 overflow-hidden flex flex-col">
+                <h3 class="font-bold text-gray-700 mb-2">你的猜測紀錄：</h3>
+                <div id="historyPlayer" class="flex-1 overflow-y-auto space-y-2 pr-2 min-h-[200px]">
+                    <p class="text-center text-gray-400 py-4 italic text-sm">尚無紀錄</p>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t mt-4 flex justify-between items-center">
+                <button onclick="location.reload()" class="text-gray-500 hover:text-red-500 text-sm flex items-center gap-1 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                    放棄並重新開始
+                </button>
+                <span id="tryCount" class="text-sm text-gray-400 font-medium">已嘗試：0 次</span>
+            </div>
+        </div>
+
+        <!-- 中：電腦猜測區 -->
+        <div class="flex-1 glass-card p-6 md:p-8 flex flex-col border-4 border-purple-200" style="background-color: #FDF5E6;">
+            <div class="mb-6">
+                <h1 class="text-2xl font-bold text-gray-800">電腦回合</h1>
+                <p class="text-sm text-gray-500">電腦正在猜你的：<span id="displayPlayerAnswer" class="font-mono font-bold text-purple-600">****</span></p>
+            </div>
+
+            <div class="flex-1 overflow-hidden flex flex-col">
+                <h3 class="font-bold text-gray-700 mb-2">電腦的猜測紀錄：</h3>
+                <div id="historyComputer" class="flex-1 overflow-y-auto space-y-2 pr-2 min-h-[200px]">
+                    <p class="text-center text-gray-400 py-4 italic text-sm">等待電腦行動...</p>
+                </div>
+            </div>
+            
+            <div class="mt-4 p-3 bg-purple-50 rounded-lg border border-purple-100">
+                <p class="text-xs text-purple-700">電腦等級：<span id="displayDifficulty" class="font-bold"></span></p>
+            </div>
+        </div>
+
+        <!-- 右：筆記區 -->
+        <div class="w-full md:w-64 glass-card p-6 border-4 border-purple-200 flex flex-col items-center" style="background-color: #FDF5E6;">
+            <h2 class="font-bold text-gray-800 mb-4 text-center">玩家筆記</h2>
+            <div class="grid grid-cols-2 gap-2 w-full" id="notesGrid"></div>
+            <p class="text-[10px] text-gray-400 mt-4 text-center leading-tight">點擊數字：<br>正常 → 排除 → 鎖定</p>
+        </div>
+    </div>
+
+    <script>
+        const MAX_ATTEMPTS = 10;
+        let computerSecret = [];
+        let playerSecret = [];
+        let difficulty = 'normal';
+        let attempts = 0;
+        let isGameOver = false;
+        let isEndlessMode = false; 
+        let numberNotes = Array(10).fill(0);
+        let playerPreviousGuesses = [];
+        let aiCandidates = [];
+
+        function showDifficultyScreen() {
+            document.getElementById('rulesScreen').classList.remove('active');
+            document.getElementById('startScreen').classList.add('active');
+        }
+
+        function selectDifficulty(lv) {
+            difficulty = lv;
+            document.getElementById('startScreen').classList.remove('active');
+            document.getElementById('setAnswerScreen').classList.add('active');
+        }
+
+        function confirmPlayerAnswer() {
+            const val = document.getElementById('playerAnswerInput').value;
+            if (!/^\d{4}$/.test(val) || new Set(val).size !== 4) {
+                alert("請輸入 4 個不重複的數字！");
+                return;
+            }
+            playerSecret = val.split('').map(Number);
+            document.getElementById('displayPlayerAnswer').innerText = val;
+            document.getElementById('setAnswerScreen').classList.remove('active');
+            document.getElementById('gameScreen').classList.add('active');
+            initGame();
+        }
+
+        function initGame() {
+            computerSecret = generateRandom4();
+            playerPreviousGuesses = [];
+            isEndlessMode = false;
+            attempts = 0;
+            isGameOver = false;
+            console.log("電腦答案：", computerSecret.join(''));
+            
+            aiCandidates = [];
+            for(let i=123; i<=9876; i++) {
+                let s = i.toString().padStart(4, '0');
+                if (new Set(s).size === 4) aiCandidates.push(s);
+            }
+
+            document.getElementById('displayDifficulty').innerText = 
+                difficulty === 'easy' ? '簡單 (隨機猜)' : 
+                difficulty === 'normal' ? '普通 (邏輯排除)' : '困難 (精英推理)';
+
+            document.getElementById('guessBtn').disabled = false;
+            document.getElementById('guessInput').disabled = false;
+            document.getElementById('historyPlayer').innerHTML = '<p class="text-center text-gray-400 py-4 italic text-sm">尚無紀錄</p>';
+            document.getElementById('historyComputer').innerHTML = '<p class="text-center text-gray-400 py-4 italic text-sm">等待電腦行動...</p>';
+            document.getElementById('remainingBadge').className = "bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-bold";
+
+            renderNotes();
+            updateUI();
+        }
+
+        function generateRandom4() {
+            let nums = [0,1,2,3,4,5,6,7,8,9];
+            let res = [];
+            for(let i=0; i<4; i++) {
+                let idx = Math.floor(Math.random() * nums.length);
+                res.push(nums[idx]);
+                nums.splice(idx, 1);
+            }
+            return res;
+        }
+
+        function getAB(guessArr, secretArr) {
+            let a = 0, b = 0;
+            guessArr.forEach((n, i) => {
+                if (n === secretArr[i]) a++;
+                else if (secretArr.includes(n)) b++;
+            });
+            return { a, b };
+        }
+
+        function checkGuess() {
+            if (isGameOver) return;
+            const input = document.getElementById('guessInput');
+            const val = input.value;
+
+            if (!/^\d{4}$/.test(val) || new Set(val).size !== 4) {
+                showMessage("請輸入 4 個不重複數字！", "bg-yellow-100 text-yellow-700");
+                return;
+            }
+
+            if (playerPreviousGuesses.includes(val)) {
+                showMessage("這個數字已經猜過了！請換一個。", "bg-orange-100 text-orange-700");
+                return;
+            }
+
+            playerPreviousGuesses.push(val);
+            const res = getAB(val.split('').map(Number), computerSecret);
+            attempts++;
+            addHistory('historyPlayer', val, res.a, res.b, attempts);
+            
+            if (res.a === 4) {
+                const winMsg = isEndlessMode ? "反敗為勝！恭喜你超越電腦！" : "玩家獲勝！你比電腦更聰明！";
+                endGame(winMsg, "green");
+                return;
+            }
+
+            if (attempts >= MAX_ATTEMPTS && !isEndlessMode) {
+                showReviveChoice();
+                return;
+            }
+
+            input.value = "";
+            updateUI();
+            hideMessage();
+            
+            if (!isEndlessMode) {
+                setTimeout(computerTurn, 600);
+            }
+        }
+
+        function showReviveChoice() {
+            const box = document.getElementById('messageBox');
+            box.innerHTML = `
+                <p class="text-red-700 font-bold mb-3 text-base">次數用完了！你輸給了電腦...</p>
+                <div class="flex gap-2 justify-center">
+                    <button onclick="enableEndlessMode()" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 transition-colors shadow-sm">繼續挑戰</button>
+                    <button onclick="revealAnswer()" class="bg-gray-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-gray-600 transition-colors shadow-sm">直接看答案</button>
+                </div>
+            `;
+            box.className = "p-4 rounded-lg bg-red-50 text-center border-2 border-red-200 shadow-inner mb-4 block";
+            document.getElementById('guessBtn').disabled = true;
+            document.getElementById('guessInput').disabled = true;
+        }
+
+        function enableEndlessMode() {
+            isEndlessMode = true;
+            hideMessage();
+            document.getElementById('guessBtn').disabled = false;
+            document.getElementById('guessInput').disabled = false;
+            document.getElementById('remainingBadge').innerText = "無盡模式：挑戰中";
+            document.getElementById('remainingBadge').className = "bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm font-bold animate-pulse";
+            document.getElementById('guessInput').value = "";
+            document.getElementById('guessInput').focus();
+        }
+
+        function revealAnswer() {
+            endGame(`遊戲結束！電腦的答案是 ${computerSecret.join('')}`, "red");
+        }
+
+        function computerTurn() {
+            if (isGameOver || isEndlessMode) return;
+
+            let aiGuessStr = aiCandidates[Math.floor(Math.random() * aiCandidates.length)];
+            const aiGuessArr = aiGuessStr.split('').map(Number);
+            const res = getAB(aiGuessArr, playerSecret);
+            
+            addHistory('historyComputer', aiGuessStr, res.a, res.b, attempts);
+
+            if (res.a === 4) {
+                showReviveChoice();
+                return;
+            }
+
+            if (difficulty !== 'easy') {
+                aiCandidates = aiCandidates.filter(candidate => {
+                    const cArr = candidate.split('').map(Number);
+                    const testRes = getAB(aiGuessArr, cArr);
+                    return testRes.a === res.a && testRes.b === res.b;
+                });
+            }
+        }
+
+        function endGame(msg, color) {
+            isGameOver = true;
+            const colorClass = color === 'green' ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700";
+            showMessage(msg, colorClass + " py-6 text-lg font-bold shadow-lg");
+            document.getElementById('guessBtn').disabled = true;
+            document.getElementById('guessInput').disabled = true;
+        }
+
+        function addHistory(targetId, guess, a, b, step) {
+            const list = document.getElementById(targetId);
+            if (list.querySelector('p.italic')) list.innerHTML = "";
+
+            const item = document.createElement('div');
+            item.className = "history-item flex justify-between items-center p-3 bg-white rounded-lg border border-purple-100 shadow-sm mb-2";
+            item.innerHTML = `
+                <span class="text-gray-400 font-mono text-xs">#${step}</span>
+                <span class="text-gray-800 font-bold text-lg tracking-widest">${guess}</span>
+                <span class="font-bold ${a===4?'text-green-500':'text-purple-500'} bg-purple-50 px-2 py-1 rounded">${a}A${b}B</span>
+            `;
+            list.prepend(item);
+        }
+
+        function updateUI() {
+            const remaining = MAX_ATTEMPTS - attempts;
+            const badge = document.getElementById('remainingBadge');
+            const tryCountSpan = document.getElementById('tryCount');
+            
+            if (badge && !isEndlessMode) {
+                badge.innerText = `剩餘次數：${remaining}`;
+                if (remaining <= 3) badge.classList.add('animate-pulse', 'bg-red-100', 'text-red-700');
+            }
+            
+            if (tryCountSpan) {
+                tryCountSpan.innerText = `已嘗試：${attempts} 次`;
+            }
+        }
+
+        function showMessage(text, classes) {
+            const box = document.getElementById('messageBox');
+            box.innerText = text;
+            box.className = `p-3 rounded-lg text-sm text-center font-medium mb-4 ${classes}`;
+            box.classList.remove('hidden');
+        }
+
+        function hideMessage() {
+            document.getElementById('messageBox').classList.add('hidden');
+        }
+
+        function renderNotes() {
+            const grid = document.getElementById('notesGrid');
+            grid.innerHTML = '';
+            for (let i = 0; i <= 9; i++) {
+                const btn = document.createElement('button');
+                btn.innerText = i;
+                btn.className = "note-btn h-12 rounded-lg border-2 border-purple-100 bg-white text-xl flex items-center justify-center hover:bg-purple-50 transition-colors";
+                if (numberNotes[i] === 1) btn.classList.add('note-excluded');
+                if (numberNotes[i] === 2) btn.classList.add('note-marked');
+                btn.onclick = () => {
+                    numberNotes[i] = (numberNotes[i] + 1) % 3;
+                    renderNotes();
+                };
+                grid.appendChild(btn);
+            }
+        }
+    </script>
+</body>
+</html>
